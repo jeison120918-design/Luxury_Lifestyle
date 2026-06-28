@@ -1,0 +1,167 @@
+# ─────────────────────────────────────────────────────────────
+# Luxury Lifestyle POS — Codemagic CI/CD Configuration
+# Docs: https://docs.codemagic.io/yaml/yaml-integration/
+# ─────────────────────────────────────────────────────────────
+
+workflows:
+
+  # ── ANDROID RELEASE BUILD ────────────────────────────────────
+  android-release:
+    name: Android Release (APK + AAB)
+    max_build_duration: 45
+    instance_type: mac_mini_m1
+
+    environment:
+      node: 22.16.0
+      java: 21
+      # Configura estas variables en Codemagic UI → Environment variables:
+      # CM_KEYSTORE        → keystore .jks codificado en base64
+      # CM_KEYSTORE_PASS   → contraseña del keystore
+      # CM_KEY_ALIAS       → alias de la clave
+      # CM_KEY_PASS        → contraseña de la clave
+      vars:
+        VITE_APP_VERSION: "1.0.0"
+
+    triggering:
+      events:
+        - push
+        - tag
+      branch_patterns:
+        - pattern: 'main'
+          include: true
+        - pattern: 'release/*'
+          include: true
+
+    scripts:
+      - name: Install Node dependencies
+        script: |
+          npm install
+
+      - name: Build Web Project
+        script: |
+          npm run build
+
+      - name: Initialize Android Platform if not exists
+        script: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Sync Web assets to Android Native
+        script: |
+          npx cap sync android
+
+      - name: Set Gradle wrapper permissions
+        script: |
+          chmod +x android/gradlew
+
+      # ── Firma del APK (descomenta cuando tengas el keystore) ──
+      # - name: Configure release signing
+      #   script: |
+      #     echo "$CM_KEYSTORE" | base64 --decode > android/app/release.jks
+      #     cat >> android/gradle.properties <<PROPS
+      #     RELEASE_STORE_FILE=release.jks
+      #     RELEASE_STORE_PASSWORD=$CM_KEYSTORE_PASS
+      #     RELEASE_KEY_ALIAS=$CM_KEY_ALIAS
+      #     RELEASE_KEY_PASSWORD=$CM_KEY_PASS
+      #     PROPS
+
+      - name: Build Android APK (Release)
+        script: |
+          cd android
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Build Android App Bundle (AAB)
+        script: |
+          cd android
+          ./gradlew bundleRelease --no-daemon --stacktrace
+
+    artifacts:
+      - android/app/build/outputs/apk/release/*.apk
+      - android/app/build/outputs/bundle/release/*.aab
+
+    publishing:
+      email:
+        recipients:
+          - build@luxurylifestyle.com
+        notify:
+          success: true
+          failure: true
+
+  # ── ANDROID DEBUG BUILD ───────────────────────────────────────
+  android-debug:
+    name: Android Debug (APK)
+    max_build_duration: 30
+    instance_type: mac_mini_m1
+
+    environment:
+      node: 22.16.0
+      java: 21
+
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: 'develop'
+          include: true
+        - pattern: 'feature/*'
+          include: true
+
+    scripts:
+      - name: Install dependencies
+        script: |
+          npm install
+
+      - name: Build web project
+        script: |
+          npm run build
+
+      - name: Initialize Android platform
+        script: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Sync web assets
+        script: |
+          npx cap sync android
+
+      - name: Set Gradle permissions
+        script: |
+          chmod +x android/gradlew
+
+      - name: Build debug APK
+        script: |
+          cd android
+          ./gradlew assembleDebug --no-daemon
+
+    artifacts:
+      - android/app/build/outputs/apk/debug/*.apk
+
+  # ── WEB BUILD (estático) ──────────────────────────────────────
+  web-build:
+    name: Web Build (Static)
+    max_build_duration: 10
+    instance_type: mac_mini_m1
+
+    environment:
+      node: 22.16.0
+
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: '*'
+          include: true
+
+    scripts:
+      - name: Install dependencies
+        script: |
+          npm install
+
+      - name: Build
+        script: |
+          npm run build
+
+    artifacts:
+      - dist/**/*

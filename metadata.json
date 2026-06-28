@@ -1,0 +1,6 @@
+{
+  "name": "Luxury Lifestyle POS",
+  "description": "Premium black and gold Point of Sale (POS) system featuring sales, inventory, purchases, reports, and user management with full offline capability.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

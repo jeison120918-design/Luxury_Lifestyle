@@ -1,0 +1,32 @@
+{
+  "appId": "com.luxurylifestyle.pos",
+  "appName": "Luxury Lifestyle POS",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": true,
+    "backgroundColor": "#070708"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "launchAutoHide": true,
+      "backgroundColor": "#070708",
+      "androidSplashResourceName": "splash",
+      "showSpinner": false
+    },
+    "BluetoothLe": {
+      "displayStrings": {
+        "scanning": "Buscando impresoras...",
+        "cancel": "Cancelar",
+        "availableDevices": "Impresoras disponibles",
+        "noDeviceFound": "No se encontró ninguna impresora"
+      }
+    }
+  }
+}
